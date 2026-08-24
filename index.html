@@ -1,0 +1,1604 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090a" />
+  <meta name="description" content="TRUST//NULL — a first-person causal paranoia game." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="TRUST//NULL" />
+  <meta property="og:description" content="Trust no one. Not even your last self." />
+  <meta property="og:image" content="https://trust-null-loop.hansonzheng2028.chatgpt.site/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TRUST//NULL" />
+  <meta name="twitter:description" content="Trust no one. Not even your last self." />
+  <meta name="twitter:image" content="https://trust-null-loop.hansonzheng2028.chatgpt.site/og.png" />
+  <title>TRUST//NULL</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --ink: #e9ebe4;
+  --muted: #88918e;
+  --acid: #c7ff32;
+  --danger: #ff3a47;
+  --glass: rgba(8, 11, 12, 0.72);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #050607;
+  font-family: "Arial Narrow", "Roboto Condensed", "DIN Condensed", Arial, sans-serif;
+  color: var(--ink);
+}
+
+button { font: inherit; }
+
+#game-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  overflow: hidden;
+  background: #07090a;
+  isolation: isolate;
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vignette, .scanlines, .chromatic {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vignette {
+  z-index: 2;
+  background: radial-gradient(circle at 50% 48%, transparent 25%, rgba(0,0,0,.22) 65%, rgba(0,0,0,.86) 115%);
+}
+
+.scanlines {
+  z-index: 3;
+  opacity: .14;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.55) 4px);
+  mix-blend-mode: multiply;
+}
+
+.chromatic {
+  z-index: 3;
+  opacity: .22;
+  background:
+    linear-gradient(90deg, rgba(255,0,55,.06), transparent 8%, transparent 92%, rgba(0,229,255,.05)),
+    repeating-linear-gradient(90deg, transparent 0 127px, rgba(255,255,255,.022) 128px 129px);
+  mix-blend-mode: screen;
+}
+
+.hud { position: absolute; z-index: 5; left: 0; width: 100%; pointer-events: none; }
+
+.hud--top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 30px;
+  border-bottom: 1px solid rgba(255,255,255,.14);
+  background: linear-gradient(to bottom, rgba(4,6,7,.7), transparent);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: .22em;
+}
+
+.brand, .phase, .timeline { display: flex; align-items: center; gap: 11px; }
+.brand__mark { color: #080a09; background: var(--acid); padding: 6px 7px 5px; font-weight: 900; letter-spacing: -.05em; }
+.phase__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 14px var(--acid); }
+.timeline { position: absolute; left: 50%; transform: translateX(-50%); color: #717a76; }
+.timeline b { color: #353b39; }
+
+.objective {
+  position: absolute;
+  z-index: 5;
+  top: 92px;
+  left: 30px;
+  width: min(340px, calc(100% - 60px));
+  padding-left: 14px;
+  border-left: 2px solid var(--acid);
+  pointer-events: none;
+}
+
+.eyebrow { display: block; margin-bottom: 5px; color: var(--acid); font: 9px/1.2 ui-monospace, monospace; letter-spacing: .25em; }
+.objective p { margin: 0; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+
+.evidence {
+  position: absolute;
+  z-index: 5;
+  top: 92px;
+  right: 30px;
+  width: 245px;
+  pointer-events: none;
+}
+
+.evidence .eyebrow { text-align: right; }
+.evidence ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(255,255,255,.12); }
+.evidence li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.1); font: 9px/1 ui-monospace, monospace; letter-spacing: .12em; }
+.evidence li > span { color: #46504c; }
+.evidence li strong { color: #8d9692; font-weight: 500; }
+.evidence li i { color: #4e5653; font-style: normal; font-size: 8px; }
+.evidence li.is-partial i { color: #c9ceca; }
+.evidence li.is-complete strong, .evidence li.is-complete i { color: var(--acid); }
+.fragment-readout { display: flex; justify-content: space-between; margin-top: 12px; padding: 9px 10px; border: 1px solid rgba(255,255,255,.12); color: #66706c; background: rgba(3,6,6,.42); font: 8px/1 ui-monospace, monospace; letter-spacing: .12em; }
+.fragment-readout b { color: var(--acid); font-weight: 500; }
+
+.reticle { position: absolute; z-index: 4; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%,-50%); pointer-events: none; }
+.reticle i { position: absolute; left: 50%; top: 50%; display: block; background: rgba(233,235,228,.8); }
+.reticle i:first-child { width: 14px; height: 1px; transform: translate(-50%,-50%); }
+.reticle i:last-child { width: 1px; height: 14px; transform: translate(-50%,-50%); }
+
+.prompt {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: calc(50% + 38px);
+  transform: translateX(-50%);
+  min-width: 180px;
+  text-align: center;
+  color: var(--acid);
+  font: 10px/1 ui-monospace, monospace;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.transmission {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 102px;
+  width: min(620px, calc(100% - 48px));
+  padding: 15px 18px 17px;
+  transform: translate(-50%, 18px);
+  border-left: 2px solid var(--acid);
+  background: rgba(5,8,8,.86);
+  box-shadow: 0 14px 40px rgba(0,0,0,.42);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s ease, transform .25s ease, visibility .25s;
+  pointer-events: none;
+}
+.transmission.is-visible { opacity: 1; visibility: visible; transform: translate(-50%,0); }
+.transmission__head { display: flex; justify-content: space-between; margin-bottom: 9px; color: var(--acid); font: 8px/1 ui-monospace, monospace; letter-spacing: .25em; }
+.transmission p { margin: 0; color: #d9ddd7; font: 13px/1.6 ui-monospace, monospace; letter-spacing: .03em; text-transform: uppercase; }
+
+.hud--bottom {
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 24px 30px;
+  background: linear-gradient(to top, rgba(4,6,7,.76), transparent);
+}
+
+.abilities { position: absolute; left: 50%; bottom: 22px; display: flex; gap: 9px; transform: translateX(-50%); }
+.abilities > div { display: grid; grid-template-columns: 27px auto 18px; align-items: center; min-width: 142px; border: 1px solid rgba(255,255,255,.13); background: rgba(3,6,6,.64); font: 8px/1 ui-monospace, monospace; letter-spacing: .11em; }
+.abilities kbd { display: grid; place-items: center; height: 30px; color: #060806; background: var(--acid); font: bold 10px/1 ui-monospace, monospace; }
+.abilities span { padding-left: 9px; color: #8d9692; }
+.abilities b { color: var(--acid); font-weight: 500; }
+.abilities > div.is-empty { opacity: .35; }
+
+.coherence { width: min(250px, 40vw); }
+.hud-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font: 9px/1 ui-monospace, monospace; letter-spacing: .2em; }
+.meter { height: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.meter span { display: block; width: 100%; height: 100%; background: var(--acid); box-shadow: 0 0 10px var(--acid); }
+.controls-hint { color: #7b8380; font: 9px/1.6 ui-monospace, monospace; letter-spacing: .12em; }
+.controls-hint span { color: var(--ink); }
+.controls-hint b { padding: 0 7px; color: #444c49; }
+
+.overlay { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; }
+.overlay--intro { background: radial-gradient(circle at 68% 45%, rgba(102,122,107,.13), transparent 28%), linear-gradient(115deg, rgba(3,5,6,.92), rgba(3,5,6,.46) 60%, rgba(3,5,6,.86)); transition: opacity .65s ease, visibility .65s; }
+.overlay--intro.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.overlay--panel {
+  z-index: 18;
+  padding: 30px;
+  background: rgba(3,5,6,.83);
+  backdrop-filter: blur(9px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s ease, visibility .3s;
+}
+.overlay--panel.is-visible { opacity: 1; visibility: visible; }
+.panel-card { width: min(720px, 100%); padding: clamp(28px, 6vw, 70px); border: 1px solid rgba(255,255,255,.16); background: linear-gradient(140deg, rgba(19,25,25,.96), rgba(6,8,9,.98)); box-shadow: 0 30px 90px rgba(0,0,0,.7); }
+.panel-index { color: var(--acid); font: 9px/1 ui-monospace, monospace; letter-spacing: .26em; }
+.panel-card h2 { margin: 22px 0 20px; font-size: clamp(42px, 7vw, 86px); line-height: .84; letter-spacing: -.055em; transform: scaleX(.86); transform-origin: left center; }
+.panel-card > p { max-width: 520px; color: #9fa6a3; font: 12px/1.7 ui-monospace, monospace; text-transform: uppercase; }
+.verdict-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 28px; }
+.verdict-buttons button, .outcome-button { min-height: 76px; border: 1px solid #3f4845; color: var(--ink); background: #0b0f0f; cursor: pointer; font: 11px/1 ui-monospace, monospace; letter-spacing: .2em; transition: color .15s, background .15s, border-color .15s; }
+.verdict-buttons button:hover, .verdict-buttons button:focus-visible { border-color: var(--acid); color: #070807; background: var(--acid); outline: none; }
+.text-button { margin-top: 20px; padding: 8px 0; border: 0; border-bottom: 1px solid #4b5350; color: #777f7c; background: none; cursor: pointer; font: 9px/1 ui-monospace, monospace; letter-spacing: .17em; }
+.panel-card--outcome { border-color: rgba(255,58,71,.36); }
+.panel-card--outcome .panel-index { color: var(--danger); }
+.outcome-button { width: 100%; margin-top: 24px; border-color: var(--danger); color: var(--danger); }
+.outcome-button:hover, .outcome-button:focus-visible { color: #080606; background: var(--danger); outline: none; }
+.panel-card--outcome.is-success { border-color: rgba(199,255,50,.42); }
+.panel-card--outcome.is-success .panel-index { color: var(--acid); }
+.panel-card--outcome.is-success .outcome-button { color: #080a08; border-color: var(--acid); background: var(--acid); }
+
+.overlay--hack {
+  z-index: 17;
+  align-items: end;
+  padding: 0 0 78px;
+  background: linear-gradient(to top, rgba(2,4,5,.92), transparent 72%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .18s ease, visibility .18s;
+  pointer-events: none;
+}
+.overlay--hack.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
+.hack-card { width: min(700px, calc(100% - 36px)); padding: 22px 25px 18px; border: 1px solid rgba(199,255,50,.3); border-top: 2px solid var(--acid); background: rgba(4,8,8,.94); box-shadow: 0 -20px 80px rgba(0,0,0,.6); }
+.hack-header { display: flex; justify-content: space-between; color: var(--acid); font: 8px/1 ui-monospace, monospace; letter-spacing: .22em; }
+.hack-header b { color: #59625e; font-weight: 500; }
+.hack-card h2 { margin: 15px 0 19px; font-size: clamp(31px, 5vw, 52px); line-height: .82; letter-spacing: -.045em; transform: scaleX(.9); transform-origin: left; }
+.hack-track { position: relative; height: 54px; overflow: hidden; border: 1px solid rgba(255,255,255,.2); background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255,255,255,.08) 10%); }
+.hack-track > span { position: relative; display: inline-block; width: 20%; height: 100%; border-right: 1px solid rgba(255,255,255,.06); }
+.hack-track i { position: absolute; z-index: 1; top: 0; bottom: 0; width: 14%; background: rgba(199,255,50,.13); border-left: 1px solid var(--acid); border-right: 1px solid var(--acid); box-shadow: 0 0 25px rgba(199,255,50,.15); }
+.hack-track b { position: absolute; z-index: 2; top: 5px; bottom: 5px; width: 3px; background: #fff; box-shadow: 0 0 13px #fff; transform: translateX(-50%); }
+.hack-card > p { margin: 12px 0 0; color: #6f7874; font: 9px/1.5 ui-monospace, monospace; letter-spacing: .14em; }
+.hack-card > p strong { color: var(--acid); }
+.hack-card .text-button { margin-top: 10px; }
+
+.touch-ui { display: none; }
+
+.intro-card { width: min(640px, calc(100% - 48px)); transform: translateY(-2vh); }
+.intro-code { margin-bottom: 26px; color: var(--acid); font: 9px/1 ui-monospace, monospace; letter-spacing: .32em; }
+h1 { margin: 0; font-size: clamp(74px, 13vw, 170px); line-height: .72; letter-spacing: -.08em; text-transform: uppercase; font-weight: 900; transform: scaleX(.74); transform-origin: left center; white-space: nowrap; }
+h1 em { color: transparent; -webkit-text-stroke: 1px rgba(233,235,228,.66); font-style: normal; }
+.intro-copy { margin: 38px 0 25px; color: #a9afab; font: 13px/1.65 ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
+
+#start-button {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border: 0;
+  padding: 0;
+  color: #070908;
+  background: var(--acid);
+  cursor: pointer;
+  text-align: left;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+#start-button:hover, #start-button:focus-visible { transform: translateX(5px); box-shadow: -5px 0 0 rgba(199,255,50,.25); outline: none; }
+#start-button span { padding: 16px 18px; font-size: 13px; font-weight: 900; letter-spacing: .13em; }
+#start-button small { align-self: stretch; display: grid; place-items: center; padding: 0 14px; border-left: 1px solid rgba(0,0,0,.3); font: 8px/1 ui-monospace, monospace; letter-spacing: .12em; }
+.intro-footnote { margin-top: 18px; color: #59605d; font: 8px/1.5 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; }
+
+@media (max-width: 720px) {
+  .hud--top, .hud--bottom { padding: 18px; }
+  .objective { left: 18px; top: 76px; }
+  .controls-hint { display: none; }
+  .coherence { width: 170px; }
+  .abilities { left: auto; right: 18px; bottom: 18px; transform: none; }
+  .abilities > div { min-width: 38px; grid-template-columns: 28px 18px; }
+  .abilities span { display: none; }
+  h1 { font-size: clamp(68px, 24vw, 115px); }
+  .evidence { top: auto; right: 18px; bottom: 88px; width: 150px; }
+  .evidence .eyebrow { display: none; }
+  .evidence li { grid-template-columns: 18px 1fr; padding: 6px 0; }
+  .evidence li i { display: none; }
+  .timeline { display: none; }
+  .transmission { bottom: 148px; }
+  .verdict-buttons { grid-template-columns: 1fr; }
+  .panel-card { padding: 28px; }
+}
+
+@media (pointer: coarse) {
+  .controls-hint { display: none; }
+  .touch-ui { position: absolute; z-index: 12; inset: 0; display: block; pointer-events: none; }
+  .joystick { position: absolute; left: 24px; bottom: 90px; width: 104px; height: 104px; border: 1px solid rgba(255,255,255,.24); border-radius: 50%; background: rgba(4,7,7,.32); pointer-events: auto; touch-action: none; }
+  .joystick::before, .joystick::after { content: ''; position: absolute; background: rgba(255,255,255,.1); }
+  .joystick::before { left: 50%; top: 10px; bottom: 10px; width: 1px; }
+  .joystick::after { top: 50%; left: 10px; right: 10px; height: 1px; }
+  .joystick i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--acid); background: rgba(199,255,50,.1); transform: translate(-50%,-50%); }
+  .touch-actions { position: absolute; right: 22px; bottom: 90px; display: flex; gap: 13px; align-items: flex-end; pointer-events: auto; }
+  .touch-actions button { width: 62px; height: 62px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); color: var(--ink); background: rgba(4,7,7,.55); font: 9px/1 ui-monospace, monospace; letter-spacing: .08em; }
+  .touch-actions button:last-child { width: 76px; height: 76px; color: #080908; border-color: var(--acid); background: rgba(199,255,50,.82); }
+}
+
+body.effect-phase { --acid: #ff5964; }
+body.effect-phase .scanlines { opacity: .22; transform: scaleY(-1); }
+body.effect-phase #game { filter: saturate(.72) contrast(1.08); }
+
+body.is-hit #game { filter: contrast(1.45) saturate(.35) hue-rotate(315deg); transform: translateX(2px); }
+body.is-scanning .chromatic { opacity: .8; background: radial-gradient(circle at 50% 50%, transparent 0 12%, rgba(199,255,50,.18) 12.5%, transparent 13.5%); }
+body.is-hacking .reticle, body.is-hacking .prompt, body.is-hacking .transmission { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" width="800" height="450" aria-label="First-person 3D game view"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="chromatic" aria-hidden="true"></div>
+
+    <header class="hud hud--top" aria-label="Game status">
+      <div class="brand"><span class="brand__mark">T//N</span><span>TRUST PROTOCOL</span></div>
+      <div class="timeline"><span id="loop-label">LOOP 01</span><b>//</b><span id="timer-label">03:00</span></div>
+      <div class="phase"><span class="phase__dot"></span><span id="phase-label">CAUSE PHASE</span></div>
+    </header>
+
+    <section class="objective" aria-live="polite">
+      <span class="eyebrow">CURRENT DIRECTIVE</span>
+      <p id="objective-text">Interrogate all three witnesses in both phases.</p>
+    </section>
+
+    <aside class="evidence" aria-label="Collected testimony">
+      <span class="eyebrow">TESTIMONY MATRIX</span>
+      <ol id="evidence-list">
+        <li data-agent="0"><span>01</span><strong>IRIS</strong><i>UNREAD</i></li>
+        <li data-agent="1"><span>02</span><strong>MOSS</strong><i>UNREAD</i></li>
+        <li data-agent="2"><span>03</span><strong>VALE</strong><i>UNREAD</i></li>
+      </ol>
+      <div class="fragment-readout"><span>MEMORY FRAGMENTS</span><b id="fragment-count">0 / 4</b></div>
+    </aside>
+
+    <div class="reticle" aria-hidden="true"><i></i><i></i></div>
+    <div id="prompt" class="prompt" aria-live="polite"></div>
+
+    <section id="transmission" class="transmission" aria-live="assertive">
+      <div class="transmission__head"><span id="speaker">UNKNOWN</span><span id="signal">SIGNAL // 000</span></div>
+      <p id="message"></p>
+    </section>
+
+    <footer class="hud hud--bottom">
+      <div class="coherence">
+        <div class="hud-label"><span>COHERENCE</span><span id="coherence-value">100</span></div>
+        <div class="meter"><span id="coherence-bar"></span></div>
+      </div>
+      <div class="abilities" aria-label="Abilities">
+        <div><kbd>Q</kbd><span>SCAN PULSE</span><b id="scan-charges">3</b></div>
+        <div><kbd>F</kbd><span>ECHO LURE</span><b id="lure-charges">2</b></div>
+      </div>
+      <div class="controls-hint"><span>WASD</span> MOVE <b>/</b> <span>SHIFT</span> SPRINT <b>/</b> <span>E</span> INTERACT</div>
+    </footer>
+
+    <section id="hack" class="overlay overlay--hack" aria-hidden="true">
+      <div class="hack-card">
+        <div class="hack-header"><span id="hack-agent">SIGNAL // UNKNOWN</span><b>LIVE EXTRACTION</b></div>
+        <h2>STABILIZE<br>THE MEMORY.</h2>
+        <div id="hack-track" class="hack-track">
+          <i id="hack-zone"></i>
+          <b id="hack-cursor"></b>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p>PRESS <strong>SPACE</strong> WHEN THE SIGNAL ENTERS THE WINDOW.</p>
+        <button id="abort-hack" class="text-button" type="button">ABORT EXTRACTION</button>
+      </div>
+    </section>
+
+    <section id="verdict" class="overlay overlay--panel" aria-hidden="true">
+      <div class="panel-card">
+        <span class="panel-index">FINAL ACTION // IRREVERSIBLE</span>
+        <h2>WHO DOES<br>THE LOOP REJECT?</h2>
+        <p>Two testimonies share one causal origin. The third was spoken after you heard it.</p>
+        <div id="verdict-buttons" class="verdict-buttons"></div>
+        <button class="text-button" id="close-verdict" type="button">RETURN TO ARCHIVE</button>
+      </div>
+    </section>
+
+    <section id="outcome" class="overlay overlay--panel" aria-hidden="true">
+      <div class="panel-card panel-card--outcome">
+        <span id="outcome-index" class="panel-index">TIMELINE REJECTED</span>
+        <h2 id="outcome-title">YOU TRUSTED<br>THE WRONG VOICE.</h2>
+        <p id="outcome-copy"></p>
+        <button id="outcome-button" type="button" class="outcome-button">ACCEPT REVISION</button>
+      </div>
+    </section>
+
+    <div class="touch-ui" aria-hidden="true">
+      <div id="joystick" class="joystick"><i id="joystick-knob"></i></div>
+      <div class="touch-actions">
+        <button id="touch-lure" type="button">LURE</button>
+        <button id="touch-scan" type="button">SCAN</button>
+        <button id="touch-phase" type="button">SHIFT</button>
+        <button id="touch-action" type="button">ACT</button>
+      </div>
+    </div>
+
+    <section id="intro" class="overlay overlay--intro">
+      <div class="intro-card">
+        <div class="intro-code">COGNITIVE HAZARD // 06:14:09</div>
+        <h1>TRUST<br><em>NO ONE</em></h1>
+        <p class="intro-copy">Three witnesses remember your death.<br>One spoke after the memory occurred.</p>
+        <button id="start-button" type="button"><span>ENTER THE LOOP</span><small>CLICK TO INITIALIZE</small></button>
+        <p class="intro-footnote">WASD / MOUSE / E INTERACT / SPACE INVERT / Q SCAN / F ECHO LURE<br>Headphones recommended. Your previous decisions may become hostile.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+(() => {
+  'use strict';
+
+  const $ = (selector) => document.querySelector(selector);
+  const canvas = $('#game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const intro = $('#intro');
+  const promptEl = $('#prompt');
+  const transmission = $('#transmission');
+  const speakerEl = $('#speaker');
+  const signalEl = $('#signal');
+  const messageEl = $('#message');
+  const objectiveEl = $('#objective-text');
+  const phaseEl = $('#phase-label');
+  const loopEl = $('#loop-label');
+  const timerEl = $('#timer-label');
+  const coherenceEl = $('#coherence-value');
+  const coherenceBar = $('#coherence-bar');
+  const evidenceList = $('#evidence-list');
+  const verdictOverlay = $('#verdict');
+  const verdictButtons = $('#verdict-buttons');
+  const outcomeOverlay = $('#outcome');
+  const outcomeCard = outcomeOverlay.querySelector('.panel-card');
+  const outcomeIndex = $('#outcome-index');
+  const outcomeTitle = $('#outcome-title');
+  const outcomeCopy = $('#outcome-copy');
+  const outcomeButton = $('#outcome-button');
+  const fragmentEl = $('#fragment-count');
+  const scanChargeEl = $('#scan-charges');
+  const lureChargeEl = $('#lure-charges');
+  const hackOverlay = $('#hack');
+  const hackAgentEl = $('#hack-agent');
+  const hackZoneEl = $('#hack-zone');
+  const hackCursorEl = $('#hack-cursor');
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const FOV = Math.PI / 3;
+  const LOOP_LIMIT = 180;
+  const AGENTS = ['IRIS', 'MOSS', 'VALE'];
+
+  const MAP = [
+    '111111111111111111111',
+    '100000000010000000001',
+    '101111110010011111101',
+    '101000010000010000101',
+    '101000010110010000101',
+    '101000000110000000101',
+    '101111110110011111101',
+    '100000000030000000001',
+    '111101111001111011111',
+    '100001000000001000001',
+    '100001000000001000001',
+    '100000000000000000001',
+    '111101111001111011111',
+    '100000000040000000001',
+    '101111110110011111101',
+    '101000000110000000101',
+    '101000010110010000101',
+    '101000010000010000101',
+    '101111110010011111101',
+    '100000000010000000001',
+    '111111111111111111111'
+  ];
+
+  const objects = [
+    { type: 'terminal', agent: 0, x: 3.5, y: 3.5, scale: .88 },
+    { type: 'terminal', agent: 1, x: 17.5, y: 3.5, scale: .88 },
+    { type: 'terminal', agent: 2, x: 3.5, y: 17.5, scale: .88 },
+    { type: 'gate', x: 17.5, y: 17.5, scale: 1.18 },
+    { type: 'mirror', x: 10.5, y: 3.5, scale: .72 },
+    { type: 'sign', label: 'IRIS // RECORD 01', x: 3.5, y: 5.5, scale: .55 },
+    { type: 'sign', label: 'MOSS // RECORD 02', x: 17.5, y: 5.5, scale: .55 },
+    { type: 'sign', label: 'VALE // RECORD 03', x: 3.5, y: 15.5, scale: .55 },
+    { type: 'sign', label: 'ORPHEUS // NULL HUB', x: 10.5, y: 9.5, scale: .5 },
+    { type: 'shard', shard: 0, phase: 'effect', x: 9.5, y: 1.5, scale: .4 },
+    { type: 'shard', shard: 1, phase: 'cause', x: 1.5, y: 10.5, scale: .4 },
+    { type: 'shard', shard: 2, phase: 'effect', x: 19.5, y: 10.5, scale: .4 },
+    { type: 'shard', shard: 3, phase: 'cause', x: 9.5, y: 19.5, scale: .4 }
+  ];
+
+  const state = {
+    started: false,
+    paused: true,
+    phase: 'cause',
+    phaseCooldown: 0,
+    phasePulse: 0,
+    coherence: 100,
+    loop: 1,
+    loopTime: 0,
+    traitor: 0,
+    evidence: [],
+    echoes: [],
+    currentPath: [],
+    pathClock: 0,
+    nullActive: false,
+    null: { x: 17.5, y: 10.5, step: null, repath: 0, stunned: 0, history: [], historyClock: 0 },
+    nextOutcome: null,
+    hitClock: 0,
+    whisperClock: 0,
+    scanCharges: 3,
+    lureCharges: 2,
+    scanPulse: 0,
+    scanReveal: 0,
+    scanCooldown: 0,
+    lure: null,
+    shards: [false, false, false, false],
+    hacking: null,
+    sprinting: false
+  };
+
+  const player = { x: 10.5, y: 10.5, angle: -Math.PI / 2, bob: 0 };
+  const keys = new Set();
+  const touchMove = { x: 0, y: 0 };
+  let lastTime = performance.now();
+  let transmissionTimer = 0;
+  let audio = null;
+
+  const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const tileAt = (x, y) => MAP[Math.floor(y)]?.[Math.floor(x)] || '1';
+  const tileBlocks = (tile, phase = state.phase) => tile === '1' || (tile === '3' && phase === 'cause') || (tile === '4' && phase === 'effect');
+  const isWall = (x, y, phase = state.phase) => tileBlocks(tileAt(x, y), phase);
+
+  function makeCase() {
+    state.traitor = Math.floor(Math.random() * AGENTS.length);
+    state.evidence = AGENTS.map((_, index) => ({
+      cause: false,
+      effect: false,
+      accusation: index === state.traitor ? (index + 1) % AGENTS.length : state.traitor
+    }));
+    refreshEvidence();
+  }
+
+  function resetPlayer() {
+    player.x = 10.5;
+    player.y = 10.5;
+    player.angle = -Math.PI / 2;
+    player.bob = 0;
+    state.phase = 'cause';
+    state.phasePulse = 0;
+    state.phaseCooldown = 0;
+    state.coherence = 100;
+    state.loopTime = 0;
+    state.pathClock = 0;
+    state.currentPath = [];
+    state.nullActive = false;
+    state.null = { x: 17.5, y: 10.5, step: null, repath: 0, stunned: 0, history: [], historyClock: 0 };
+    state.whisperClock = 0;
+    state.scanCharges = 3;
+    state.lureCharges = 2;
+    state.scanPulse = 0;
+    state.scanReveal = 0;
+    state.scanCooldown = 0;
+    state.lure = null;
+    state.shards = [false, false, false, false];
+    state.hacking = null;
+    state.sprinting = false;
+    document.body.classList.remove('effect-phase', 'is-hit', 'is-scanning', 'is-hacking');
+    updateHud();
+  }
+
+  function beginLoop(clearEvidence = true) {
+    if (clearEvidence) {
+      state.evidence.forEach((item) => { item.cause = false; item.effect = false; });
+    }
+    resetPlayer();
+    refreshEvidence();
+    state.paused = false;
+    state.nextOutcome = null;
+    outcomeOverlay.classList.remove('is-visible');
+    outcomeOverlay.setAttribute('aria-hidden', 'true');
+    verdictOverlay.classList.remove('is-visible');
+    verdictOverlay.setAttribute('aria-hidden', 'true');
+    showTransmission('SYSTEM', `Loop ${String(state.loop).padStart(2, '0')} accepted. Memory is not evidence.`, 3.1);
+    canvas.requestPointerLock?.();
+  }
+
+  function updateHud() {
+    const remaining = Math.max(0, LOOP_LIMIT - state.loopTime);
+    const minutes = Math.floor(remaining / 60);
+    const seconds = Math.floor(remaining % 60).toString().padStart(2, '0');
+    timerEl.textContent = `${minutes}:${seconds}`;
+    loopEl.textContent = `LOOP ${String(state.loop).padStart(2, '0')}`;
+    phaseEl.textContent = `${state.phase.toUpperCase()} PHASE`;
+    coherenceEl.textContent = Math.ceil(state.coherence).toString().padStart(3, '0');
+    coherenceBar.style.width = `${state.coherence}%`;
+    coherenceBar.style.background = state.coherence < 34 ? '#ff3a47' : '';
+    scanChargeEl.textContent = state.scanCharges;
+    lureChargeEl.textContent = state.lureCharges;
+    fragmentEl.textContent = `${state.shards.filter(Boolean).length} / ${state.shards.length}`;
+    scanChargeEl.closest('div').classList.toggle('is-empty', state.scanCharges <= 0);
+    lureChargeEl.closest('div').classList.toggle('is-empty', state.lureCharges <= 0);
+  }
+
+  function refreshEvidence() {
+    const nodes = [...evidenceList.querySelectorAll('li')];
+    state.evidence.forEach((item, index) => {
+      const node = nodes[index];
+      if (!node) return;
+      node.classList.toggle('is-partial', item.cause !== item.effect);
+      node.classList.toggle('is-complete', item.cause && item.effect);
+      const status = node.querySelector('i');
+      if (item.cause && item.effect) status.textContent = 'DUAL READ';
+      else if (item.cause) status.textContent = 'CAUSE ONLY';
+      else if (item.effect) status.textContent = 'EFFECT ONLY';
+      else status.textContent = 'UNREAD';
+    });
+    const reads = state.evidence.reduce((sum, item) => sum + Number(item.cause) + Number(item.effect), 0);
+    objectiveEl.textContent = reads === 6
+      ? 'Return to the verdict gate. Trust the contradiction.'
+      : `Interrogate all witnesses in both phases. ${reads}/6 signals.`;
+  }
+
+  function showTransmission(speaker, message, duration = 4.4) {
+    clearTimeout(transmissionTimer);
+    speakerEl.textContent = speaker;
+    signalEl.textContent = `${state.phase.toUpperCase()} // ${Math.floor(Math.random() * 900 + 100)}`;
+    messageEl.textContent = message;
+    transmission.classList.add('is-visible');
+    transmissionTimer = setTimeout(() => transmission.classList.remove('is-visible'), duration * 1000);
+  }
+
+  function completeTerminal(agentIndex) {
+    const item = state.evidence[agentIndex];
+    const accused = AGENTS[item.accusation];
+    state.nullActive = true;
+    if (state.phase === 'cause') {
+      item.cause = true;
+      showTransmission(AGENTS[agentIndex], `“${accused} entered the archive after your body was found. I watched it happen.”`);
+      sfx('terminal');
+    } else {
+      item.effect = true;
+      const forged = agentIndex === state.traitor;
+      showTransmission(
+        `TRACE // ${AGENTS[agentIndex]}`,
+        forged
+          ? 'Causal fracture detected. This statement was recorded eleven minutes after you heard it.'
+          : 'Origin stable. This statement existed before its playback. Stability does not imply innocence.',
+        5.2
+      );
+      sfx(forged ? 'danger' : 'terminal');
+    }
+    refreshEvidence();
+  }
+
+  function beginHack(agentIndex) {
+    const item = state.evidence[agentIndex];
+    const phaseKey = state.phase;
+    if (item[phaseKey]) {
+      completeTerminal(agentIndex);
+      return;
+    }
+    const zoneWidth = .14;
+    const zoneStart = .12 + Math.random() * .62;
+    state.hacking = {
+      agentIndex,
+      cursor: .04 + Math.random() * .25,
+      direction: 1,
+      speed: .58 + state.loop * .035 + Math.random() * .12,
+      zoneStart,
+      zoneWidth
+    };
+    state.nullActive = true;
+    hackAgentEl.textContent = `${state.phase.toUpperCase()} TRACE // ${AGENTS[agentIndex]}`;
+    hackZoneEl.style.left = `${zoneStart * 100}%`;
+    hackZoneEl.style.width = `${zoneWidth * 100}%`;
+    hackCursorEl.style.left = `${state.hacking.cursor * 100}%`;
+    hackOverlay.classList.add('is-visible');
+    hackOverlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-hacking');
+    document.exitPointerLock?.();
+    sfx('gate');
+  }
+
+  function closeHack() {
+    state.hacking = null;
+    hackOverlay.classList.remove('is-visible');
+    hackOverlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-hacking');
+    if (!state.paused) canvas.requestPointerLock?.();
+  }
+
+  function resolveHack() {
+    const hack = state.hacking;
+    if (!hack) return;
+    const hit = hack.cursor >= hack.zoneStart && hack.cursor <= hack.zoneStart + hack.zoneWidth;
+    const agentIndex = hack.agentIndex;
+    closeHack();
+    if (hit) {
+      completeTerminal(agentIndex);
+      state.coherence = Math.min(100, state.coherence + 5);
+      sfx('hack');
+    } else {
+      damage(15);
+      state.null.stunned = 0;
+      showTransmission('TRACE REJECTED', 'Bad synchronization. The failed signal told the hunter where you are.', 3.3);
+      sfx('danger');
+    }
+  }
+
+  function updateHack(dt) {
+    if (!state.hacking) return;
+    const hack = state.hacking;
+    hack.cursor += hack.direction * hack.speed * dt;
+    if (hack.cursor >= .99 || hack.cursor <= .01) {
+      hack.cursor = clamp(hack.cursor, .01, .99);
+      hack.direction *= -1;
+    }
+    hackCursorEl.style.left = `${hack.cursor * 100}%`;
+  }
+
+  function allEvidenceRead() {
+    return state.evidence.every((item) => item.cause && item.effect);
+  }
+
+  function nearestInteractive() {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const object of objects) {
+      if (!['terminal', 'mirror', 'gate'].includes(object.type)) continue;
+      const dx = object.x - player.x;
+      const dy = object.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      const facing = Math.abs(wrapAngle(Math.atan2(dy, dx) - player.angle));
+      if (distance < 1.55 && facing < 1.02 && distance < bestDistance) {
+        best = object;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function performInteraction() {
+    if (!state.started || state.paused || state.hacking) return;
+    const target = nearestInteractive();
+    if (!target) {
+      showTransmission('ARCHIVE', 'No responsive memory in range.', 1.7);
+      sfx('deny');
+      return;
+    }
+    if (target.type === 'terminal') beginHack(target.agent);
+    if (target.type === 'mirror') {
+      showTransmission('MEMORY MIRROR', state.echoes.length
+        ? `${state.echoes.length} abandoned version${state.echoes.length === 1 ? '' : 's'} of you remain active. They remember being the player.`
+        : 'No prior self detected. This does not prove you are the first.', 4.5);
+      sfx('terminal');
+    }
+    if (target.type === 'gate') {
+      if (allEvidenceRead()) openVerdict();
+      else {
+        const reads = state.evidence.reduce((sum, item) => sum + Number(item.cause) + Number(item.effect), 0);
+        showTransmission('VERDICT GATE', `Access denied. ${6 - reads} causal signals remain unobserved.`, 3.2);
+        sfx('deny');
+      }
+    }
+  }
+
+  function shiftPhase() {
+    if (!state.started || state.paused || state.hacking || state.phaseCooldown > 0) return;
+    const next = state.phase === 'cause' ? 'effect' : 'cause';
+    if (isWall(player.x, player.y, next)) {
+      showTransmission('PHASE LOCK', 'Your body occupies a wall in the opposing timeline.', 2.4);
+      sfx('deny');
+      return;
+    }
+    state.phase = next;
+    state.phaseCooldown = .7;
+    state.phasePulse = 1;
+    document.body.classList.toggle('effect-phase', next === 'effect');
+    showTransmission('INVERSION', next === 'effect'
+      ? 'Effect now precedes cause. Read the residue, not the voice.'
+      : 'Causal direction restored. Do not mistake sequence for truth.', 2.7);
+    updateHud();
+    sfx('phase');
+  }
+
+  function scanPulse() {
+    if (!state.started || state.paused || state.hacking || state.scanCooldown > 0) return;
+    if (state.scanCharges <= 0) {
+      showTransmission('PULSE ARRAY', 'No scan charges. Recover a memory fragment to recharge.', 2.2);
+      sfx('deny');
+      return;
+    }
+    state.scanCharges -= 1;
+    state.scanPulse = 1;
+    state.scanReveal = 4.5;
+    state.scanCooldown = 1.2;
+    state.null.stunned = Math.max(state.null.stunned, 2.4);
+    document.body.classList.add('is-scanning');
+    showTransmission('ACTIVE SONAR', 'Spatial memory exposed. The hunter has been desynchronized.', 2.6);
+    updateHud();
+    sfx('scan');
+  }
+
+  function deployLure() {
+    if (!state.started || state.paused || state.hacking) return;
+    if (state.lureCharges <= 0) {
+      showTransmission('ECHO LURE', 'No fabricated selves remain in this loop.', 2.2);
+      sfx('deny');
+      return;
+    }
+    state.lureCharges -= 1;
+    state.lure = { x: player.x, y: player.y, life: 8, pulse: 0 };
+    state.nullActive = true;
+    showTransmission('ECHO LURE', 'A false version of you is now broadcasting. Move.', 2.6);
+    updateHud();
+    sfx('lure');
+  }
+
+  function collectFragments() {
+    for (const object of objects) {
+      if (object.type !== 'shard' || state.shards[object.shard] || object.phase !== state.phase) continue;
+      if (Math.hypot(object.x - player.x, object.y - player.y) > .55) continue;
+      state.shards[object.shard] = true;
+      state.coherence = Math.min(100, state.coherence + 18);
+      state.loopTime = Math.max(0, state.loopTime - 12);
+      state.scanCharges = Math.min(3, state.scanCharges + 1);
+      showTransmission('MEMORY FRAGMENT', 'Recovered: +18 coherence, +12 seconds, +1 scan charge.', 3.1);
+      updateHud();
+      sfx('fragment');
+    }
+  }
+
+  function openVerdict() {
+    state.paused = true;
+    document.exitPointerLock?.();
+    verdictButtons.innerHTML = '';
+    AGENTS.forEach((agent, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = `${String(index + 1).padStart(2, '0')} // ${agent}`;
+      button.addEventListener('click', () => chooseVerdict(index));
+      verdictButtons.appendChild(button);
+    });
+    verdictOverlay.classList.add('is-visible');
+    verdictOverlay.setAttribute('aria-hidden', 'false');
+    sfx('gate');
+  }
+
+  function chooseVerdict(index) {
+    verdictOverlay.classList.remove('is-visible');
+    verdictOverlay.setAttribute('aria-hidden', 'true');
+    if (index === state.traitor) {
+      const agent = AGENTS[index];
+      showOutcome(true,
+        'PROTOCOL BROKEN',
+        'YOU FOUND THE VOICE<br>WITHOUT AN ORIGIN.',
+        `${agent} authored evidence after it had already convinced you. You survived ${state.loop} loop${state.loop === 1 ? '' : 's'} and left ${state.echoes.length} abandoned self${state.echoes.length === 1 ? '' : 's'} behind.`
+      );
+    } else {
+      showOutcome(false,
+        'TIMELINE REJECTED',
+        'YOU TRUSTED<br>THE WRONG VOICE.',
+        `${AGENTS[index]} was causally stable. The archive keeps your decision as evidence against the next version of you.`
+      );
+    }
+  }
+
+  function commitCurrentEcho() {
+    if (state.currentPath.length > 8) {
+      state.echoes.push(state.currentPath.map((point) => ({ ...point })));
+      if (state.echoes.length > 3) state.echoes.shift();
+    }
+  }
+
+  function showOutcome(success, index, title, copy) {
+    state.paused = true;
+    document.exitPointerLock?.();
+    outcomeCard.classList.toggle('is-success', success);
+    outcomeIndex.textContent = index;
+    outcomeTitle.innerHTML = title;
+    outcomeCopy.textContent = copy;
+    outcomeButton.textContent = success ? 'ENTER ANOTHER REALITY' : 'ACCEPT REVISION';
+    state.nextOutcome = success ? 'new-case' : 'new-loop';
+    outcomeOverlay.classList.add('is-visible');
+    outcomeOverlay.setAttribute('aria-hidden', 'false');
+    sfx(success ? 'success' : 'danger');
+  }
+
+  function failLoop(reason, detail) {
+    if (state.paused) return;
+    if (state.hacking) closeHack();
+    showOutcome(false, reason, 'THIS VERSION<br>DID NOT SURVIVE.', detail);
+  }
+
+  function continueOutcome() {
+    if (state.nextOutcome === 'new-case') {
+      state.echoes = [];
+      state.loop = 1;
+      makeCase();
+      beginLoop(true);
+    } else {
+      commitCurrentEcho();
+      state.loop += 1;
+      beginLoop(true);
+    }
+  }
+
+  function movePlayer(dt) {
+    if (state.hacking) {
+      state.sprinting = false;
+      return;
+    }
+    const keyTurn = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+    player.angle += keyTurn * dt * 1.95;
+    let forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
+    let strafe = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    if (Math.abs(touchMove.y) > .08) forward += -touchMove.y;
+    if (Math.abs(touchMove.x) > .08) strafe += touchMove.x;
+    const magnitude = Math.hypot(forward, strafe);
+    if (magnitude > 1) { forward /= magnitude; strafe /= magnitude; }
+    const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    state.sprinting = sprint && magnitude > .05;
+    const speed = (sprint ? 3.25 : 2.42) * dt;
+    const dx = (Math.cos(player.angle) * forward + Math.cos(player.angle + Math.PI / 2) * strafe) * speed;
+    const dy = (Math.sin(player.angle) * forward + Math.sin(player.angle + Math.PI / 2) * strafe) * speed;
+    const margin = .22;
+    if (!isWall(player.x + dx + Math.sign(dx || 1) * margin, player.y)) player.x += dx;
+    if (!isWall(player.x, player.y + dy + Math.sign(dy || 1) * margin)) player.y += dy;
+    if (magnitude > .05) player.bob += dt * (sprint ? 13 : 9.5);
+  }
+
+  function recordPath(dt) {
+    state.pathClock -= dt;
+    if (state.pathClock <= 0) {
+      state.pathClock = .13;
+      state.currentPath.push({ x: player.x, y: player.y, angle: player.angle, t: state.loopTime });
+    }
+  }
+
+  function findPathStep(fromX, fromY, toX, toY) {
+    const start = [Math.floor(fromX), Math.floor(fromY)];
+    const goal = [Math.floor(toX), Math.floor(toY)];
+    const startKey = `${start[0]},${start[1]}`;
+    const goalKey = `${goal[0]},${goal[1]}`;
+    if (startKey === goalKey) return { x: toX, y: toY };
+    const queue = [start];
+    const parent = new Map([[startKey, null]]);
+    let cursor = 0;
+    while (cursor < queue.length && cursor < 500) {
+      const cell = queue[cursor++];
+      const key = `${cell[0]},${cell[1]}`;
+      if (key === goalKey) break;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = cell[0] + dx;
+        const ny = cell[1] + dy;
+        const nextKey = `${nx},${ny}`;
+        if (parent.has(nextKey) || tileAt(nx + .5, ny + .5) === '1') continue;
+        parent.set(nextKey, key);
+        queue.push([nx, ny]);
+      }
+    }
+    if (!parent.has(goalKey)) return null;
+    let walk = goalKey;
+    let previous = parent.get(walk);
+    while (previous && previous !== startKey) {
+      walk = previous;
+      previous = parent.get(walk);
+    }
+    const [x, y] = walk.split(',').map(Number);
+    return { x: x + .5, y: y + .5 };
+  }
+
+  function damage(amount) {
+    state.coherence = clamp(state.coherence - amount, 0, 100);
+    state.hitClock = .12;
+    document.body.classList.add('is-hit');
+    if (state.coherence <= 0) {
+      failLoop('COHERENCE LOST', 'Something wearing your path reached you first. The next loop inherits the encounter.');
+    }
+  }
+
+  function updateThreats(dt) {
+    let threatened = false;
+    if (state.nullActive) {
+      state.null.stunned = Math.max(0, state.null.stunned - dt);
+      if (state.null.stunned <= 0) {
+        const chasingLure = state.lure && state.lure.life > 0;
+        if (!chasingLure && state.phase === 'effect' && state.null.history.length) {
+          state.null.historyClock -= dt;
+          if (state.null.historyClock <= 0) {
+            state.null.historyClock = .09;
+            const prior = state.null.history.pop();
+            state.null.x = prior.x;
+            state.null.y = prior.y;
+          }
+        } else {
+          const target = chasingLure ? state.lure : player;
+          state.null.repath -= dt;
+          if (state.null.repath <= 0) {
+            state.null.repath = .36;
+            state.null.step = findPathStep(state.null.x, state.null.y, target.x, target.y);
+          }
+          if (state.null.step) {
+            const dx = state.null.step.x - state.null.x;
+            const dy = state.null.step.y - state.null.y;
+            const distance = Math.hypot(dx, dy) || 1;
+            const noiseBoost = state.sprinting ? .34 : 0;
+            const speed = (.67 + state.loop * .055 + noiseBoost) * dt;
+            state.null.x += (dx / distance) * Math.min(speed, distance);
+            state.null.y += (dy / distance) * Math.min(speed, distance);
+          }
+          if (!chasingLure && state.phase === 'cause') {
+            state.null.historyClock -= dt;
+            if (state.null.historyClock <= 0) {
+              state.null.historyClock = .11;
+              state.null.history.push({ x: state.null.x, y: state.null.y });
+              if (state.null.history.length > 220) state.null.history.shift();
+            }
+          }
+          if (chasingLure && Math.hypot(state.null.x - state.lure.x, state.null.y - state.lure.y) < .62) {
+            state.lure.life = 0;
+            state.null.stunned = 1.5;
+            state.scanPulse = Math.max(state.scanPulse, .5);
+            sfx('lure');
+          }
+        }
+      }
+      const distance = Math.hypot(state.null.x - player.x, state.null.y - player.y);
+      if (distance < 3.2) threatened = true;
+      if (distance < .7 && state.null.stunned <= 0) damage(27 * dt);
+    }
+
+    if (state.loopTime > 4) {
+      for (const path of state.echoes) {
+        const point = echoPoint(path);
+        if (!point) continue;
+        const distance = Math.hypot(point.x - player.x, point.y - player.y);
+        if (distance < 2.2) threatened = true;
+        if (distance < .58) damage(18 * dt);
+      }
+    }
+    if (threatened && Math.random() < dt * 1.2) sfx('pulse');
+  }
+
+  function echoPoint(path) {
+    if (!path.length || state.loopTime < 4) return null;
+    const duration = path[path.length - 1].t || 1;
+    const time = (state.loopTime - 4) % Math.max(1, duration);
+    let low = 0;
+    let high = path.length - 1;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (path[mid].t <= time) low = mid;
+      else high = mid - 1;
+    }
+    return path[low];
+  }
+
+  function update(dt) {
+    if (!state.started || state.paused) return;
+    state.loopTime += dt;
+    state.phaseCooldown = Math.max(0, state.phaseCooldown - dt);
+    state.phasePulse = Math.max(0, state.phasePulse - dt * 2.5);
+    state.scanPulse = Math.max(0, state.scanPulse - dt * 1.45);
+    state.scanReveal = Math.max(0, state.scanReveal - dt);
+    state.scanCooldown = Math.max(0, state.scanCooldown - dt);
+    state.hitClock = Math.max(0, state.hitClock - dt);
+    if (state.hitClock <= 0) document.body.classList.remove('is-hit');
+    if (state.scanPulse <= 0) document.body.classList.remove('is-scanning');
+    if (state.lure) {
+      state.lure.life -= dt;
+      state.lure.pulse += dt * 5;
+    }
+    updateHack(dt);
+    movePlayer(dt);
+    recordPath(dt);
+    collectFragments();
+    updateThreats(dt);
+    if (state.lure && state.lure.life <= 0) state.lure = null;
+    updatePrompt();
+    updateHud();
+    state.whisperClock += dt;
+    if (state.whisperClock > 27) {
+      state.whisperClock = 0;
+      const whispers = [
+        'A previous you trusted the majority. Listen for what the majority shares.',
+        'The archive can forge a statement. It cannot forge when the statement began.',
+        'Your echo believes you are the copy.',
+        'A stable memory can still belong to a murderer.'
+      ];
+      showTransmission('UNAUTHENTICATED SELF', whispers[Math.floor(Math.random() * whispers.length)], 4.2);
+    }
+    if (state.loopTime >= LOOP_LIMIT) {
+      failLoop('LOOP CLOSED', 'The archive completed its version of events while you were still deciding.');
+    }
+  }
+
+  function updatePrompt() {
+    if (state.hacking) { promptEl.textContent = ''; return; }
+    const target = nearestInteractive();
+    if (!target) { promptEl.textContent = ''; return; }
+    if (target.type === 'terminal') promptEl.textContent = `E // QUESTION ${AGENTS[target.agent]}`;
+    if (target.type === 'mirror') promptEl.textContent = 'E // OBSERVE PRIOR SELVES';
+    if (target.type === 'gate') promptEl.textContent = allEvidenceRead() ? 'E // SUBMIT VERDICT' : 'VERDICT GATE // LOCKED';
+  }
+
+  function castScene() {
+    const horizon = H * .5 + Math.sin(player.bob) * 1.6;
+    const ceiling = ctx.createLinearGradient(0, 0, 0, horizon);
+    ceiling.addColorStop(0, state.phase === 'cause' ? '#020405' : '#090205');
+    ceiling.addColorStop(1, state.phase === 'cause' ? '#101617' : '#1b1013');
+    ctx.fillStyle = ceiling;
+    ctx.fillRect(0, 0, W, horizon);
+    const floor = ctx.createLinearGradient(0, horizon, 0, H);
+    floor.addColorStop(0, state.phase === 'cause' ? '#131a19' : '#1b1114');
+    floor.addColorStop(1, '#020304');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, horizon, W, H - horizon);
+
+    const drift = (player.x + player.y) * .035;
+    for (let i = 0; i < 7; i++) {
+      const depth = (i / 7 + drift) % 1;
+      const y = horizon * (.12 + depth * .72);
+      const width = 18 + depth * 168;
+      const alpha = .04 + depth * .13;
+      ctx.fillStyle = state.phase === 'cause' ? `rgba(199,255,50,${alpha})` : `rgba(255,89,100,${alpha})`;
+      ctx.fillRect(W / 2 - width / 2, y, width, Math.max(1, depth * 5));
+    }
+
+    ctx.strokeStyle = state.phase === 'cause' ? 'rgba(199,255,50,.09)' : 'rgba(255,89,100,.09)';
+    ctx.lineWidth = 1;
+    for (const offset of [-.42, -.18, .18, .42]) {
+      ctx.beginPath();
+      ctx.moveTo(W / 2, horizon);
+      ctx.lineTo(W / 2 + W * offset, H);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = state.phase === 'cause' ? 'rgba(199,255,50,.045)' : 'rgba(255,89,100,.055)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 9; i++) {
+      const y = horizon + (H - horizon) * (i / 9) ** .45;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    const zBuffer = new Float32Array(W);
+    for (let x = 0; x < W; x += 2) {
+      const rayAngle = player.angle - FOV / 2 + (x / W) * FOV;
+      const rayDirX = Math.cos(rayAngle);
+      const rayDirY = Math.sin(rayAngle);
+      let mapX = Math.floor(player.x);
+      let mapY = Math.floor(player.y);
+      const deltaX = Math.abs(1 / (rayDirX || .0001));
+      const deltaY = Math.abs(1 / (rayDirY || .0001));
+      const stepX = rayDirX < 0 ? -1 : 1;
+      const stepY = rayDirY < 0 ? -1 : 1;
+      let sideX = rayDirX < 0 ? (player.x - mapX) * deltaX : (mapX + 1 - player.x) * deltaX;
+      let sideY = rayDirY < 0 ? (player.y - mapY) * deltaY : (mapY + 1 - player.y) * deltaY;
+      let side = 0;
+      let tile = '1';
+      let guard = 0;
+      while (guard++ < 64) {
+        if (sideX < sideY) { sideX += deltaX; mapX += stepX; side = 0; }
+        else { sideY += deltaY; mapY += stepY; side = 1; }
+        tile = tileAt(mapX + .5, mapY + .5);
+        if (tileBlocks(tile)) break;
+      }
+      const rawDistance = side === 0 ? sideX - deltaX : sideY - deltaY;
+      const distance = Math.max(.04, rawDistance * Math.cos(rayAngle - player.angle));
+      zBuffer.fill(distance, x, Math.min(W, x + 2));
+      const wallH = Math.min(H * 1.85, H / distance);
+      const top = horizon - wallH / 2;
+      const edge = ((side === 0 ? player.y + rawDistance * rayDirY : player.x + rawDistance * rayDirX) % 1 + 1) % 1;
+      const baseLight = Math.max(8, 47 - distance * 3.9 - side * 7);
+      if (tile === '3' || tile === '4') {
+        const r = state.phase === 'cause' ? 157 : 198;
+        const g = state.phase === 'cause' ? 198 : 44;
+        const b = state.phase === 'cause' ? 61 : 58;
+        const glow = Math.max(.25, 1 - distance / 14);
+        ctx.fillStyle = `rgb(${Math.floor(r * glow)} ${Math.floor(g * glow)} ${Math.floor(b * glow)})`;
+      } else {
+        const pulse = Math.sin(edge * Math.PI * 18) > .86 ? 4 : 0;
+        ctx.fillStyle = state.phase === 'cause'
+          ? `hsl(154 7% ${baseLight + pulse}%)`
+          : `hsl(350 8% ${baseLight + pulse}%)`;
+      }
+      ctx.fillRect(x, top, 2, wallH);
+      if (edge < .035 || edge > .965) {
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(.5, .14 + distance * .018)})`;
+        ctx.fillRect(x, top, 2, wallH);
+      }
+      if ((mapX + mapY) % 4 === 0) {
+        ctx.fillStyle = state.phase === 'cause'
+          ? `rgba(199,255,50,${Math.max(0, .22 - distance * .02)})`
+          : `rgba(255,89,100,${Math.max(0, .24 - distance * .02)})`;
+        ctx.fillRect(x, top + wallH * .53, 2, Math.max(1, wallH * .012));
+      }
+    }
+    return { zBuffer, horizon };
+  }
+
+  function projectedSprite(sprite, horizon, zBuffer) {
+    const dx = sprite.x - player.x;
+    const dy = sprite.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    const relative = wrapAngle(Math.atan2(dy, dx) - player.angle);
+    if (Math.abs(relative) > FOV * .7 || distance < .12) return null;
+    const depth = distance * Math.cos(relative);
+    const screenX = (.5 + relative / FOV) * W;
+    const centerIndex = clamp(Math.floor(screenX), 0, W - 1);
+    const behind = zBuffer[centerIndex] < depth - .22;
+    const revealed = state.scanReveal > 0 && ['terminal', 'gate', 'mirror', 'null', 'shard'].includes(sprite.kind);
+    if (behind && !revealed) return null;
+    const size = Math.min(H * 1.6, (H / depth) * (sprite.scale || .8));
+    return { distance, depth, screenX, size, baseY: horizon + size * .48, behind };
+  }
+
+  function drawFigure(view, color, alpha = .78, inverted = false) {
+    const { screenX: x, size, baseY } = view;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, baseY);
+    if (inverted) ctx.scale(1, -1);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = 'rgba(1,3,3,.88)';
+    ctx.lineWidth = Math.max(1, size * .018);
+    ctx.beginPath();
+    ctx.arc(0, -size * .72, size * .1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -size * .62);
+    ctx.lineTo(-size * .15, -size * .22);
+    ctx.lineTo(-size * .09, 0);
+    ctx.moveTo(0, -size * .62);
+    ctx.lineTo(size * .15, -size * .22);
+    ctx.lineTo(size * .09, 0);
+    ctx.moveTo(-size * .11, -size * .53);
+    ctx.lineTo(-size * .25, -size * .37);
+    ctx.moveTo(size * .11, -size * .53);
+    ctx.lineTo(size * .25, -size * .37);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTerminal(object, view) {
+    const { screenX: x, size, baseY } = view;
+    const read = object.type !== 'terminal' || (state.evidence[object.agent].cause && state.evidence[object.agent].effect);
+    const accent = state.phase === 'cause' ? '#c7ff32' : '#ff5964';
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.fillStyle = 'rgba(3,6,6,.93)';
+    ctx.strokeStyle = read ? accent : '#75807b';
+    ctx.lineWidth = Math.max(1, size * .012);
+    ctx.fillRect(-size * .16, -size * .8, size * .32, size * .8);
+    ctx.strokeRect(-size * .16, -size * .8, size * .32, size * .8);
+    ctx.fillStyle = read ? accent : '#97a09c';
+    ctx.globalAlpha = .85;
+    ctx.fillRect(-size * .11, -size * .7, size * .22, size * .22);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#050706';
+    ctx.font = `bold ${Math.max(5, size * .065)}px monospace`;
+    ctx.textAlign = 'center';
+    const label = object.type === 'terminal' ? AGENTS[object.agent] : object.type === 'mirror' ? 'SELF' : 'JUDGE';
+    ctx.fillText(label, 0, -size * .56);
+    ctx.fillStyle = accent;
+    for (let i = 0; i < 4; i++) ctx.fillRect(-size * .1, -size * (.4 - i * .085), size * (.07 + i * .03), 1);
+    ctx.restore();
+  }
+
+  function drawGate(view) {
+    const { screenX: x, size, baseY } = view;
+    const unlocked = allEvidenceRead();
+    const accent = unlocked ? (state.phase === 'cause' ? '#c7ff32' : '#ff5964') : '#5b625f';
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(1, size * .018);
+    ctx.fillStyle = 'rgba(2,4,4,.91)';
+    ctx.fillRect(-size * .3, -size, size * .6, size);
+    ctx.strokeRect(-size * .3, -size, size * .6, size);
+    ctx.beginPath();
+    ctx.arc(0, -size * .53, size * .12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-size * .18, -size * .25);
+    ctx.lineTo(size * .18, -size * .82);
+    ctx.moveTo(size * .18, -size * .25);
+    ctx.lineTo(-size * .18, -size * .82);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSign(object, view) {
+    const { screenX: x, size, baseY } = view;
+    const accent = state.phase === 'cause' ? '#c7ff32' : '#ff5964';
+    ctx.save();
+    ctx.translate(x, baseY - size * .42);
+    ctx.fillStyle = 'rgba(2,5,5,.88)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.fillRect(-size * .42, -size * .12, size * .84, size * .24);
+    ctx.strokeRect(-size * .42, -size * .12, size * .84, size * .24);
+    ctx.fillStyle = accent;
+    ctx.font = `bold ${Math.max(5, size * .075)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(object.label, 0, 0);
+    ctx.restore();
+  }
+
+  function drawShard(object, view) {
+    const { screenX: x, size, baseY, behind } = view;
+    const accent = object.phase === 'cause' ? '#c7ff32' : '#ff5964';
+    const spin = performance.now() * .002 + object.shard;
+    ctx.save();
+    ctx.translate(x, baseY - size * .35);
+    ctx.rotate(spin);
+    ctx.globalAlpha = behind ? .28 : .9;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = Math.max(6, size * .2);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(0, -size * .18);
+    ctx.lineTo(size * .11, 0);
+    ctx.lineTo(0, size * .18);
+    ctx.lineTo(-size * .11, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLure(view) {
+    const { screenX: x, size, baseY } = view;
+    ctx.save();
+    ctx.translate(x, baseY - size * .25);
+    ctx.strokeStyle = '#84f5ff';
+    ctx.fillStyle = 'rgba(132,245,255,.22)';
+    ctx.shadowColor = '#84f5ff';
+    ctx.shadowBlur = size * .25;
+    for (let ring = 0; ring < 3; ring++) {
+      const radius = size * (.08 + ring * .06 + Math.sin(state.lure.pulse + ring) * .015);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, size * .045, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSprites(scene) {
+    const sprites = objects
+      .filter((object) => object.type !== 'shard' || (!state.shards[object.shard] && object.phase === state.phase))
+      .map((object) => ({ ...object, kind: object.type }));
+    if (state.nullActive) sprites.push({ ...state.null, kind: 'null', scale: .98 });
+    if (state.lure) sprites.push({ ...state.lure, kind: 'lure', scale: .62 });
+    if (state.loopTime > 4) {
+      state.echoes.forEach((path, index) => {
+        const point = echoPoint(path);
+        if (point) sprites.push({ ...point, kind: 'echo', scale: .92, echoIndex: index });
+      });
+    }
+    sprites.sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+    for (const sprite of sprites) {
+      const view = projectedSprite(sprite, scene.horizon, scene.zBuffer);
+      if (!view) continue;
+      if (sprite.kind === 'terminal' || sprite.kind === 'mirror') drawTerminal(sprite, view);
+      else if (sprite.kind === 'gate') drawGate(view);
+      else if (sprite.kind === 'sign') drawSign(sprite, view);
+      else if (sprite.kind === 'shard') drawShard(sprite, view);
+      else if (sprite.kind === 'lure') drawLure(view);
+      else if (sprite.kind === 'null') {
+        const flicker = .52 + Math.random() * .35;
+        const stunned = state.null.stunned > 0;
+        drawFigure(view, stunned ? '#84f5ff' : state.phase === 'effect' ? '#ff3344' : '#8b2932', stunned ? .35 : flicker, state.phase === 'effect');
+      } else if (sprite.kind === 'echo') {
+        drawFigure(view, sprite.echoIndex % 2 ? '#84f5ff' : '#c7ff32', .26 + Math.random() * .2);
+      }
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (state.hitClock > 0) ctx.translate((Math.random() - .5) * 6, (Math.random() - .5) * 3);
+    const scene = castScene();
+    drawSprites(scene);
+    const fog = ctx.createRadialGradient(W / 2, H * .52, H * .08, W / 2, H * .52, W * .62);
+    fog.addColorStop(0, 'rgba(0,0,0,0)');
+    fog.addColorStop(.72, state.phase === 'cause' ? 'rgba(0,9,7,.07)' : 'rgba(14,0,4,.09)');
+    fog.addColorStop(1, 'rgba(0,0,0,.44)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, 0, W, H);
+    if (state.scanPulse > 0) {
+      const progress = 1 - state.scanPulse;
+      ctx.strokeStyle = `rgba(199,255,50,${state.scanPulse * .8})`;
+      ctx.lineWidth = 2 + state.scanPulse * 5;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 20 + progress * W * .72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(132,245,255,${state.scanPulse * .22})`;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 10 + progress * W * .56, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (state.phasePulse > 0) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = state.phase === 'cause' ? `rgba(199,255,50,${state.phasePulse * .13})` : `rgba(255,49,68,${state.phasePulse * .16})`;
+      for (let y = 0; y < H; y += 18) ctx.fillRect((Math.random() - .5) * state.phasePulse * 55, y, W, 2);
+    }
+    ctx.restore();
+  }
+
+  function initAudio() {
+    if (audio) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const context = new AudioContext();
+    const master = context.createGain();
+    master.gain.value = .055;
+    master.connect(context.destination);
+    const low = context.createOscillator();
+    const lowGain = context.createGain();
+    low.type = 'sine';
+    low.frequency.value = 43;
+    lowGain.gain.value = .45;
+    low.connect(lowGain).connect(master);
+    low.start();
+    const high = context.createOscillator();
+    const highGain = context.createGain();
+    high.type = 'triangle';
+    high.frequency.value = 87;
+    highGain.gain.value = .045;
+    high.connect(highGain).connect(master);
+    high.start();
+    audio = { context, master };
+  }
+
+  function sfx(type) {
+    if (!audio) return;
+    const { context, master } = audio;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    const presets = {
+      terminal: [310, 620, .12, 'square'],
+      phase: [90, 820, .32, 'sawtooth'],
+      danger: [150, 48, .5, 'sawtooth'],
+      deny: [95, 65, .18, 'square'],
+      gate: [180, 360, .45, 'triangle'],
+      success: [180, 720, .75, 'sine'],
+      pulse: [52, 44, .09, 'sine'],
+      scan: [72, 980, .62, 'sine'],
+      lure: [480, 110, .42, 'triangle'],
+      fragment: [260, 1040, .36, 'sine'],
+      hack: [340, 880, .22, 'square']
+    };
+    const [from, to, duration, wave] = presets[type] || presets.terminal;
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(from, now);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, to), now + duration);
+    gain.gain.setValueAtTime(.5, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+    oscillator.connect(gain).connect(master);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
+  function startGame() {
+    initAudio();
+    state.started = true;
+    intro.classList.add('is-hidden');
+    makeCase();
+    beginLoop(true);
+  }
+
+  function frame(time) {
+    const dt = Math.min(.04, (time - lastTime) / 1000);
+    lastTime = time;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  $('#start-button').addEventListener('click', startGame);
+  $('#close-verdict').addEventListener('click', () => {
+    verdictOverlay.classList.remove('is-visible');
+    verdictOverlay.setAttribute('aria-hidden', 'true');
+    state.paused = false;
+    canvas.requestPointerLock?.();
+  });
+  outcomeButton.addEventListener('click', continueOutcome);
+  $('#abort-hack').addEventListener('click', closeHack);
+  $('#hack-track').addEventListener('click', resolveHack);
+  $('#touch-action').addEventListener('click', performInteraction);
+  $('#touch-phase').addEventListener('click', shiftPhase);
+  $('#touch-scan').addEventListener('click', scanPulse);
+  $('#touch-lure').addEventListener('click', deployLure);
+
+  document.addEventListener('keydown', (event) => {
+    keys.add(event.code);
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code)) event.preventDefault();
+    if (event.repeat) return;
+    if (event.code === 'KeyE') performInteraction();
+    if (event.code === 'KeyQ') scanPulse();
+    if (event.code === 'KeyF') deployLure();
+    if (event.code === 'Space') {
+      if (state.hacking) resolveHack();
+      else shiftPhase();
+    }
+    if (/^Digit[123]$/.test(event.code) && verdictOverlay.classList.contains('is-visible')) {
+      chooseVerdict(Number(event.code.slice(-1)) - 1);
+    }
+  });
+  document.addEventListener('keyup', (event) => keys.delete(event.code));
+  document.addEventListener('mousemove', (event) => {
+    if (state.started && !state.paused && document.pointerLockElement === canvas) player.angle += event.movementX * .00215;
+  });
+  canvas.addEventListener('click', () => {
+    if (state.started && !state.paused) canvas.requestPointerLock?.();
+  });
+
+  const joystick = $('#joystick');
+  const knob = $('#joystick-knob');
+  let joystickPointer = null;
+  function updateJoystick(event) {
+    const bounds = joystick.getBoundingClientRect();
+    const dx = event.clientX - (bounds.left + bounds.width / 2);
+    const dy = event.clientY - (bounds.top + bounds.height / 2);
+    const limit = bounds.width * .33;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    const scale = Math.min(1, limit / magnitude);
+    const x = dx * scale;
+    const y = dy * scale;
+    knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    touchMove.x = clamp(dx / limit, -1, 1);
+    touchMove.y = clamp(dy / limit, -1, 1);
+  }
+  joystick.addEventListener('pointerdown', (event) => {
+    joystickPointer = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    updateJoystick(event);
+  });
+  joystick.addEventListener('pointermove', (event) => { if (event.pointerId === joystickPointer) updateJoystick(event); });
+  const releaseJoystick = (event) => {
+    if (event.pointerId !== joystickPointer) return;
+    joystickPointer = null;
+    touchMove.x = 0;
+    touchMove.y = 0;
+    knob.style.transform = 'translate(-50%,-50%)';
+  };
+  joystick.addEventListener('pointerup', releaseJoystick);
+  joystick.addEventListener('pointercancel', releaseJoystick);
+
+  let lookPointer = null;
+  let lookX = 0;
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || event.clientX < innerWidth * .35) return;
+    lookPointer = event.pointerId;
+    lookX = event.clientX;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== lookPointer || state.paused) return;
+    player.angle += (event.clientX - lookX) * .009;
+    lookX = event.clientX;
+  });
+  canvas.addEventListener('pointerup', (event) => { if (event.pointerId === lookPointer) lookPointer = null; });
+
+  makeCase();
+  resetPlayer();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
